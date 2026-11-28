@@ -96,3 +96,9 @@
 - **Open:** real iPhone; Tim's calls: the option names and the 2/4/6-minute choices.
 
 ## 2026-10-28 — wave 3 kit sweep (builder A2): `_coach` 1.2.0 + `_pwa` 1.4.0 copied, build 17, offer `place:'auto'` avoiding "Play vs computers", local offer/link overrides dropped; all suites green, pwa-check 18/18, offer/settings rect checks pass at 393/320/659×393.
+
+## 2026-11-27: fit pass (builder)
+- **Asked (Tim):** "spacing, sizing, and making sure the user can actually see the full screen and everything … go through every game".
+- **Found (WebKit, 15 seats, 14-letter names, vote open, 5 dead, reminders):** names cut to 4–6 letters everywhere ("Evang…", "Gwendoly…" even on a 1280 laptop with room to spare). No page scroll, no errors, numbers ≥ 11 px.
+- **Built:** crowd-circle names wrap to 2 lines (top/bottom seats) or get a wider line (side seats) when the circle is 300 px+; build 18. New `tests/fit-ui.mjs`: 9 fails on the old build, 75/75 now; all suites green, pwa-check 18/18.
+- **Open:** 320 px and sideways keep one-line names (too little room); the phone log under a vote is 2–3 lines.

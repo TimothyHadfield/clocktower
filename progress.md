@@ -5,7 +5,7 @@ Read this file, then CLAUDE.md, then `docs/rules-check.md` and `docs/ideas.md`. 
 Sounds/animations: `js/fx.js` (byte copy of `../_fx/fx.js`, never edit; re-copy), `js/ctfx.js` (game events → sounds/animations, pure `events(prev, cur)`).
 Table look: `css/table.css` + `js/table.js` (byte copies of `../_table/`, never edit; re-copy). The game's own table styling is in `styles.css` ("the seat circle" and "Play: your place at the table" sections).
 Kits (copies, never edit; re-copy): `js/coach.js`+`css/coach.css` (_coach 1.1.0), `js/profile.js`+`css/profile.css` (_profile 1.1.0), `js/pwa.js`+`sw.js`+`tools/pwa-check.mjs`+`tools/make-icons.mjs` (_pwa 1.3.0). Game side: `js/ctcoach.js` (guided game + rules sheet), `js/ctprofile.js` (levels, achievements, Daily, result).
-Last updated: 2026-10-28 (wave 3: Rules → Videos, Play circle patched instead of rebuilt, Settings → Play options (Computer speed, Day timer); build `?v=16`).
+Last updated: 2026-11-27 (fit pass: long names in 15-seat circles wrap/widen instead of "Evang…"; build 18).
 
 ## Goal right now
 Tim: "could you also explore blood on the clocktower?" Phase 2: "build regular play online with a computer or other online players for all the games … that match exactly the play of the in-person game … Really work on the webdesign … art … make sure that everything works properlly without errors … get everything right like rules … specific numbers."
@@ -28,6 +28,7 @@ Tim: "could you also explore blood on the clocktower?" Phase 2: "build regular p
 | Real-table look: wood table, Town Square board with clock ticks, parchment life/character tokens (black side = dead, white vote token), your seat at the bottom, your character sheet in front of you, log as note paper, clock hand + raised hands in votes, Grimoire box with shrouds, round reminder tokens, bluff tokens, night sheet on paper | Done 10-20, shots in the manager's scratchpad `table/clocktower/` (before/, after/, real.md) |
 | Wave 3 (10-28): Rules sheet "Videos" (5 links), Play circle patched per token + notes appended (no full rebuild), Settings → Play options: Computer speed Slow/Normal/Fast, Day timer Off/2/4/6 min (vs computers only) | Done. Render cost below |
 
+| Fit pass 2026-11-27 (Tim: "make sure the user can actually see the full screen and everything"): crowded 15-seat circles (Play, Town, Grimoire) with 14-letter names. On a circle of 300 px+ a name near the top/bottom wraps to 2 lines and a side seat's name gets one 1.75× wider line (Grimoire 1.4×, its reminders lie inside); smaller circles (320 px phone, sideways) unchanged. `tests/fit-ui.mjs` (WebKit, 5 sizes × 3 screens) | Done. Names shown in full on laptop 1280/1440 (before: 14–15 of 15 cut, e.g. "Gwendoly…"); on a 393 phone 0–3 of 15 cut instead of 13–14 ("Evang…" → "Evangeline M."). Test: 9 fails on the old build, 75/75 now. Shots: manager scratchpad `clocktower-fit/before|after` |
 | Visibility pass: circle fills the screen, real phone + landscape layouts, readable 12–15-seat circles | Done 10-21, shots + audit in the manager's scratchpad `vis/clocktower/` (before/, after/, audit.md; `shoot.mjs` + `check.mjs` measure, `taps.mjs` checks taps) |
 
 ## Wave 3 (2026-10-28)
@@ -85,7 +86,7 @@ Computer and online players' moves make the same sounds (driven by view diffs in
 - **Build stamp (10-27):** all `?v=` in index.html, pwa.js `data-version`, `WV` in app.js and the `importScripts` stamps in `js/worker.js` and the three `?v=` in the pwa.js tag's `data-extra` (worker.js, roles.js, solver.js: the odds worker's offline copy) must move together (now 14).
 - **Solver changes:** `tests/solver-ref.js` is a frozen copy of the build-12 solver; `node tests/solver-match.test.js` (~75 s; `CT_FULL=1` ~10 min) must stay green after any solver edit, unless the odds model is meant to change (then refresh the ref copy on purpose and say so). The memo key in `start()` (Poisoner seat, Outsider count, Spy seat where `spySeen`, SW seat when deaths, Minion of `named` seats) must grow if a new reading looks at something else. Run it in the suite with the others.
 - **Play circle is patched, not rebuilt (10-28):** `ringParts()` + `patchRing()` change only the tokens/centre/hand/ring class that differ; the feed (`#feed`) only appends while its old lines are a prefix (`fd._lines`). In Play each token must stay exactly one `<button>` (no reminders) and anything structural (seat count, sky, animations on/off, box) goes into the patch key to force a rebuild. `ring()` (Town, Grimoire) still builds whole. `kits.test.js` checks the wiring.
-- **Build stamp is now 17** (all places listed above). Kit sweep 10-28: `_coach` 1.2.0 + `_pwa` 1.4.0 copied (the kit list above is older); the offer uses `place:'auto', avoid:['[data-act="play-start"]']`, and the local `--coach-offer-bottom` and `.coach-rules-body a` rules were removed (the kit does both now; link colour measured #2a4f9e).
+- **Build stamp is now 18** (all places listed above; fit pass 11-27). Kit sweep 10-28: `_coach` 1.2.0 + `_pwa` 1.4.0 copied (the kit list above is older); the offer uses `place:'auto', avoid:['[data-act="play-start"]']`, and the local `--coach-offer-bottom` and `.coach-rules-body a` rules were removed (the kit does both now; link colour measured #2a4f9e).
 - `B.pause(stage, speed)` / `B.timerDue(state, leftMs)` in bots.js are the Play options' logic; `P.timer`, `P.dayT`, `P.dayLeft` live in the saved game.
 - `state.grim` (engine) is the Storyteller's record (poison, protect, attack + result, info with ok/drunk, star pass). `view()` shows it only to `st` or after game over. Never add `rnd()` calls around it (seeded replays).
 - Guided game: steps with `hold: true` make `tick()` wait, but only while `tour.active` and the step's `when()` is true (`current()` still returns the last step after the tour ends). Night 1 resolves inside createGame, so the "Night" step comes after "End the day".
@@ -120,6 +121,7 @@ Computer and online players' moves make the same sounds (driven by view diffs in
 - Play covers Trouble Brewing only. BMR/S&V appear in the Grimoire and the role list.
 - Online day ends when every seat has tapped End day (computers are done once they have nothing to say).
 - Odds model: a matching reading counts for more than a made-up one; each needed poisoning ×¼; the Drunk prior is split over Townsfolk claimers.
+- 11-27 fit pass: crowd-circle names wrap/widen only inside `@container (min-width: 300px) and (min-height: 300px)` (styles.css after `.ring.crowd .tok .nm`); claims (role names) stay one line.
 - 10-27 (Tim's calls, plainest default taken): new visitors land on Play; odds badges stay on in rated games; ratings Easy 1200 / Hard 1420 (from measured fair share 78%); computer strength unchanged (Hard clearly above Easy); achievement names; "Story" label.
 
 ## NOT verified
@@ -134,6 +136,7 @@ Computer and online players' moves make the same sounds (driven by view diffs in
 - Sounds in a real online game (only the shared view-diff path, tested locally).
 - Real-table look: not seen on a real iPhone; the token flip was measured (class added on deaths, 0 errors) but not watched moving. Clocktower has no game Speed setting, so the old `data-speed` clash didn't apply.
 - Wave 3: render timing only with Chromium CPU throttle (not a real iPhone, not WebKit timing); the day timer was seen ending a day in WebKit (2-second clock, 7 players) but a full 2–6 minute day wasn't watched; the video links' content was judged by title/channel only.
+- Fit pass (11-27): WebKit only. At 320 px and phone sideways the 15-seat circle is 227–296 px, so names stay one line ("Eva…"): two lines ran into the next seat (overlaps 7 → 27 when tried). The phone log under a vote is still 2–3 lines tall (64 px at 393, 48 at 320; it scrolls); kept so the circle stays big. Long 2-line top names break mid-word when one word is wider than the slot ("Evangelin/e M."). Grimoire reminder tokens of neighbouring seats still overlap a little (unchanged).
 - Smoothness on a real iPhone. Headless WebKit showed ~300 ms frame gaps during computer turns, Chromium none; no app code ran over 100 ms on the main thread.
 
 ## Rejected / parked
