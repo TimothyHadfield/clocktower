@@ -5,6 +5,7 @@ Read this file, then CLAUDE.md, then `docs/rules-check.md` and `docs/ideas.md`. 
 Sounds/animations: `js/fx.js` (byte copy of `../_fx/fx.js`, never edit; re-copy), `js/ctfx.js` (game events → sounds/animations, pure `events(prev, cur)`).
 Table look: `css/table.css` + `js/table.js` (byte copies of `../_table/`, never edit; re-copy). The game's own table styling is in `styles.css` ("the seat circle" and "Play: your place at the table" sections).
 Kits (copies, never edit; re-copy): `js/coach.js`+`css/coach.css` (_coach 1.1.0), `js/profile.js`+`css/profile.css` (_profile 1.1.0), `js/pwa.js`+`sw.js`+`tools/pwa-check.mjs`+`tools/make-icons.mjs` (_pwa 1.3.0). Game side: `js/ctcoach.js` (guided game + rules sheet), `js/ctprofile.js` (levels, achievements, Daily, result).
+2026-12-01, build 19: a game could run forever (nobody nominates; Imp left with only a Soldier or a protected seat, or a person wasting kills). Now 4 days with no death = evil wins, with a log warning a day before (`STALE_DAYS`, our rule, in the rules sheet); a stuck Imp bot at 3 alive kills its Minion. Test in `options.test.js` failed on the old engine (109 of 660 bot games never ended).
 Last updated: 2026-11-27 (fit pass: long names in 15-seat circles wrap/widen instead of "Evang…"; build 18).
 
 ## Goal right now

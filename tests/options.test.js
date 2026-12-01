@@ -57,5 +57,21 @@ t('self-play: days cut short at random still finish every game, 5-15 players, Ea
   console.log('  ' + games + ' games, ' + cut + ' days cut short by the timer');
 });
 
+t('nobody ever nominates and the Demon wastes every night: the game still ends, after one warning', () => {
+  for (let n = 5; n <= 15; n += 2) for (let r = 0; r < 6; r++) {
+    const seed = n * 100 + r;
+    let s = E.createGame({ n, names: Array.from({ length: n }, (_, i) => 'P' + i), kinds: Array(n).fill('bot'), seed });
+    const ctx = { humans: new Set(), mem: {}, rng: B.mkRng(seed), level: r % 2 ? 'hard' : 'easy', oddsFor: () => null };
+    while (!s.winner && s.t < 80) {
+      if (s.stage === 'day') s = E.apply(s, { type: 'endDay', seat: 0 });
+      else if (s.pending && s.pending.role === 'imp' && s.alive.includes(false)) s = E.apply(s, { type: 'choose', seat: s.pending.seat, picks: [s.alive.indexOf(false)] });
+      else s = B.step(s, ctx).state;
+      ok(!s.error, s.error);
+    }
+    ok(s.winner, 'n=' + n + ' seed ' + seed + ' never ended');
+    ok(s.pub.some(l => l.kind === 'quiet') || /alive/.test(s.winReason) || /Mayor|Demon/.test(s.winReason), 'warned first');
+  }
+});
+
 console.log(passes + ' passed, ' + fails + ' failed');
 process.exit(fails ? 1 : 0);

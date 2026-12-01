@@ -347,6 +347,7 @@
     s.day.vote = null;
   }
 
+  const STALE_DAYS = 4;
   function endDay(s) {
     if (s.day.vote) closeVote(s);
     const x = s.day.block;
@@ -361,6 +362,11 @@
       if (aliveCount(s) === 3 && mayor >= 0 && sober(s, mayor)) return end(s, 'good', 'Three players left, no execution, and the Mayor lives.');
     }
     if (s.winner) return;
+    // A game where nobody dies any more must still end (nobody nominates and the Demon keeps hitting a
+    // Soldier, a protected seat or a dead player): four quiet days and nights in a row and evil wins.
+    const quiet = Math.floor((s.t - s.deaths.reduce((m, d) => Math.max(m, d.t), 1)) / 2);
+    if (quiet >= STALE_DAYS) return end(s, 'evil', 'Nobody has died for ' + STALE_DAYS + ' days.');
+    if (quiet === STALE_DAYS - 1) log(s, 'Nobody has died for ' + quiet + ' days. One more and evil wins.', { kind: 'quiet' });
     s.t++;
     log(s, label(s.t) + ' begins.', { kind: 'dusk' });
     startNight(s);

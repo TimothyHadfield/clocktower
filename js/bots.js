@@ -66,6 +66,9 @@
             c.sort((a, b) => sus[a] - sus[b]);
             c = c.slice(0, Math.max(1, Math.ceil(c.length / 2)));
           }
+          // three alive and last night killed nobody (a Soldier or the Monk): any other death wins too
+          const mates = aliveOthers.filter(i => team.includes(i));
+          if (aliveOthers.length === 2 && mates.length && !v.deaths.some(d => d.t >= v.t - 2)) { picks = [mates[0]]; break; }
           picks = [pick(rng, c.length ? c : (nonTeam.length ? nonTeam : aliveOthers))];
           break;
         }
