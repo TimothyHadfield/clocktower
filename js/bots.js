@@ -203,11 +203,14 @@
   // ctx: { level (or levels per seat), oddsFor(state) -> odds|null, rng, mem: {} , humans: Set }
   function oddsKey(s) { return s.claims.map(c => (c ? c.role : '')).join(',') + '|' + s.shared.length + '|' + s.deaths.length; }
 
+  const decideOwn = (v, c) => decide(v, c);
   function step(s, ctx) {
     if (s.winner) return { state: s, acted: false, done: true };
     const bot = i => !ctx.humans.has(i) && s.kinds[i] !== 'online';
     const lv = i => (ctx.levels && ctx.levels[i]) || ctx.level || 'hard';
     const memFor = i => (ctx.mem[i] = ctx.mem[i] || {});
+    // optional per-seat brain (the arena seats an older version against this one)
+    const decide = (v, c) => ((ctx.deciders && ctx.deciders[v.me.seat]) || decideOwn)(v, c);
     const odds = ctx.oddsFor(s);
     if (odds === undefined) return { state: s, acted: false, needOdds: true };
 
