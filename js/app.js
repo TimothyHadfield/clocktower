@@ -7,7 +7,7 @@
   const { ROLES, rolesOf, TYPE_NAME, adjustedCounts, nightOrder } = CT;
   const art = CT.art, E = CT.engine, B = CT.bots, SV = CT.solver;
   const KEY = 'clocktower:v1';
-  const BUILD = 'v1.0 · 2026-10-19';
+  const BUILD = 'v1.1 · 2026-12-14';
   const NAMES = ['Ann', 'Ben', 'Cara', 'Dev', 'Eli', 'Fay', 'Gus', 'Hana', 'Ivo', 'Jo', 'Kai', 'Lea', 'Max', 'Nia', 'Oz'];
   const TB = rolesOf('tb');
   const INFO_KINDS = ['washerwoman', 'librarian', 'investigator', 'chef', 'empath', 'fortuneteller', 'undertaker', 'ravenkeeper', 'slayer', 'virgin'];
@@ -106,6 +106,7 @@
 
   // ------------------------------------------------------------------ shared kits: My stats, coach, install
   const CP = CT.profile || null, CC = CT.coach || null;
+  let pfOk = false; // My stats are ready (set at start-up, before the first draw)
   const PF = () => (window.Profile && CP ? window.Profile : null);
   const CO = () => (window.COACH && CC ? window.COACH : null);
   let tour = null;
@@ -529,7 +530,7 @@
     const names = NAMES.slice(0, n).map((x, i) => (i === me ? 'You' : x));
     const g = E.createGame({ n, names, kinds: names.map((x, i) => (i === me ? 'you' : 'bot')), seed, roles });
     state.play = { g, me, level, levels: Array(n).fill(level), mem: {}, sel: [], mode: null, hist: [], fxId: Date.now(),
-      undo: [], helped: false, timer: kind === 'tutorial' ? 0 : (state.playSetup.timer || 0), daily: kind === 'daily' ? PF().daily.date() : null, tutorial: kind === 'tutorial', recorded: false, moved: false };
+      undo: [], helped: false, timer: kind === 'tutorial' ? 0 : (state.playSetup.timer || 0), daily: kind === 'daily' ? PF().daily.date() : null, tutorial: kind === 'tutorial', recorded: false, moved: false, fresh: true };
     myOdds = null; myOddsKey = ''; pubCache = new Map();
     if (CO()) CO().closeOffer();
     if (tour) { if (kind === 'tutorial') { tour.reset(); tour.start(); } else tour.stop(); }
@@ -545,13 +546,43 @@
     try {
       const r = CP.result(P.g, P.me, { level: P.level || (P.levels && P.levels[0]), helped: P.helped, daily: !!P.daily });
       if (r.daily && P.daily !== pf.daily.date()) r.daily = false; // a Daily finished after midnight counts as a normal game
+      r.log = Object.assign(CP.details(P.g, P.me), { abort: !P.g.winner });
       pf.recordResult(r);
     } catch (e) { /* stats never break the game */ }
   }
-  function abandonPlay() { if (state.play && !state.play.g.winner) recordPlay(); }
+  function abandonPlay() { const P = state.play; if (!P || P.g.winner) return; recordPlay(); if (PF() && !P.recorded) PF().abandon(); }
+  // The game log (kit 2.0) follows the table: opens the record, or carries it on after a reload (repeats are ignored)
+  const isChal = () => !!(PF() && state.play && !ON && !state.play.tutorial && PF().isChallenge());
+  // leaving a challenge game says what it costs first: true = it asked, and then() runs on yes
+  function chalAsk(then) {
+    const pf = PF(), o = pf && pf.openGame('g');
+    if (!o || !o.c) return false;
+    pf.confirmQuit('g').then(y => { if (y) then(); });
+    return true;
+  }
+  function logSync() {
+    const pf = PF(); if (!pf || !pfOk) return;
+    try {
+      if (ON) {
+        const s = ON.snap;
+        if (!s || !s.pub || !s.mine || !(s.mySeat >= 0)) return;
+        const cpu = s.seats.filter(q => q.kind === 'computer').map(() => (s.options && s.options.level) || null);
+        if (!s.pub.winner) pf.begin({ slot: 'online', key: s.code, mode: 'online', players: s.pub.n, variant: CP.variantOf(s.mine.me), opp: cpu });
+        else if (pf.openGame('online')) pf.recordResult({ mode: 'online', level: null, won: s.pub.winner === (s.mine.me.evil ? 'evil' : 'good'), log: Object.assign(CP.details(src().v, s.mySeat), { slot: 'online' }) });
+        return;
+      }
+      let room = null; try { room = localStorage.getItem('online.clocktower'); } catch (e) { /* blocked */ }
+      if (!room) pf.settle(false, 'online');
+      const P = state.play;
+      if (!P || P.tutorial) { pf.settle(false); return; }
+      if (P.recorded || P.g.winner) return;
+      const lv = P.level || (P.levels && P.levels[0]);
+      pf.begin({ key: String(P.fxId), mode: 'computer', level: lv, players: P.g.n, variant: CP.variantOf(E.view(P.g, P.me).me), opp: Array(P.g.n - 1).fill(lv), daily: !!P.daily, challenge: P.fresh ? undefined : false });
+    } catch (e) { /* stats never break the game */ }
+  }
   const quitCounts = () => { const P = state.play; return !!(P && !P.g.winner && P.moved && !P.tutorial && !P.recorded && PF()); };
-  function canUndo() { const P = state.play; return !ON && state.tab === 'play' && !!P && !P.g.winner && !P.daily && !!P.undo && P.undo.length > 0; }
-  function updUndo() { const b = $('#undoBtn'); if (b) { b.hidden = !(!ON && state.tab === 'play' && state.play && !state.play.g.winner && !state.play.daily); b.disabled = !canUndo(); } }
+  function canUndo() { const P = state.play; return !ON && state.tab === 'play' && !!P && !P.g.winner && !P.daily && !isChal() && !!P.undo && P.undo.length > 0; }
+  function updUndo() { const b = $('#undoBtn'); if (b) { b.hidden = !(!ON && state.tab === 'play' && state.play && !state.play.g.winner && !state.play.daily && !isChal()); b.disabled = !canUndo(); } }
   function myAct(a) {
     const S = src();
     if (S && S.online) {
@@ -573,6 +604,7 @@
   }
 
   function renderPlay() {
+    logSync();
     updUndo();
     if (CO()) setTimeout(() => CO().update(), 0);
     const SRC = src();
@@ -585,6 +617,7 @@
         '<div class="row"><span style="width:44px;height:44px;color:var(--dem)">' + icon('imp') + '</span><div class="grow"><b style="font-size:18px">Trouble Brewing</b><div class="small muted">The computer is the Storyteller. Other seats are computers or friends online.</div></div></div>' +
         '<div class="row"><span class="grow">Players</span><div class="stepper"><button data-act="ps-n" data-d="-1">−</button><span>' + S.n + '</span><button data-act="ps-n" data-d="1">+</button></div></div>' +
         '<div class="row"><span class="grow">Computer level ' + helpBtn('level') + '</span>' + seg('ps-level', [['easy', 'Easy'], ['hard', 'Hard']], S.level) + '</div>' +
+        (PF() && pfOk ? PF().challengeHTML() : '') +
         '<button class="btn primary" data-act="play-start">Play vs computers</button>' +
         kitRow() +
         '<h2 class="sec" style="margin-top:4px">Online ' + helpBtn('online') + '</h2>' +
@@ -598,9 +631,9 @@
     const P = SRC.ui, me = SRC.me, v = SRC.v, g = v;
     // "tap a player to nominate / slay" ends when a vote opens, night falls or the game ends
     if (P.mode && (g.winner || g.stage !== 'day' || (g.day && g.day.vote))) P.mode = null;
-    $('#headMid').innerHTML = '<b>' + (g.winner ? 'Game over' : phaseLabel(g.t)) + '</b>';
+    $('#headMid').innerHTML = '<b>' + (g.winner ? 'Game over' : phaseLabel(g.t)) + '</b>' + (isChal() ? PF().markHTML() : '');
     const over = !!g.winner;
-    const odds = myOdds && !myOdds.error ? myOdds : null;
+    const odds = myOdds && !myOdds.error && (over || !isChal()) ? myOdds : null; // no Demon odds in a challenge
     const top = topSuspect(odds, g.n, g.alive);
     const tokens = [];
     for (let i = 0; i < g.n; i++) {
@@ -717,7 +750,7 @@
       const p = prev && prev.pub;
       if (p && snap.pub && p.stage === 'day' && snap.pub.stage !== 'day' && myOdds && !myOdds.error) ON.ui.hist.push({ t: p.t, p: myOdds.pDemon.slice() });
       prev = snap; ON.snap = snap;
-      if (snap.status === 'closed' || snap.status === 'left' || snap.status === 'none') { onDrop(snap.status === 'closed' ? 'The room was closed.' : ''); return; }
+      if (snap.status === 'closed' || snap.status === 'left' || snap.status === 'none') { if (snap.status === 'closed' && PF()) PF().cancel('online'); onDrop(snap.status === 'closed' ? 'The room was closed.' : ''); return; }
       if (state.tab === 'play') renderPlay();
       if (snap.pub && snap.mine) requestMine();
     });
@@ -1324,10 +1357,11 @@
       let done = false; try { done = pf.daily.played(); } catch (e) { /* ignore */ }
       if (done) { toast('Today\'s Daily is done. A new one comes tomorrow.'); return; }
       if (ON) { toast('Leave the room first.'); return; }
-      dismissSheet(); startPlay('daily');
+      const go = () => { dismissSheet(); startPlay('daily'); };
+      if (!chalAsk(go)) go();
     },
     rules() { const co = CO(); if (!co) return; kitHist(); co.rules(CC.rules()); },
-    guided() { if (ON) { toast('Leave the room first.'); return; } dismissSheet(); startPlay('tutorial'); },
+    guided() { if (ON) { toast('Leave the room first.'); return; } const go = () => { dismissSheet(); startPlay('tutorial'); }; if (!chalAsk(go)) go(); },
     'play-undo'() {
       const P = state.play;
       if (!canUndo()) return;
@@ -1356,21 +1390,22 @@
     },
     'play-start'() { startPlay('normal'); },
     'play-new'() { state.play = null; clearTimeout(playTimer); save(); renderPlay(); },
-    'play-quit'() {
+    'play-quit'(d, e, yes) {
+      if (!yes && chalAsk(() => H['play-quit'](null, null, true))) return;
       // a quit that counted as a loss can't be taken back (the loss is already in My stats)
-      const counted = quitCounts();
+      const counted = quitCounts() || isChal();
       abandonPlay();
       const old = state.play;
       state.play = null; clearTimeout(playTimer); dismissSheet(); save(); render();
       if (counted) toast('Game ended.');
-      else toast('Game ended.', () => { state.play = old; save(); render(); requestMine(); scheduleTick(400); });
+      else toast('Game ended.', () => { if (old) old.fxId = Date.now(); state.play = old; save(); render(); requestMine(); scheduleTick(400); });
     },
     'set-leave'() { dismissSheet(); H['on-leave'](); },
     'on-create'() { onCreate(); },
     'on-join'() { onJoin(); },
     'on-start'() { if (ON) ON.room.start().then(r => { if (r && !r.ok) toast(r.message || 'Could not start.'); }); },
     'on-seat'(d) { if (ON) ON.room.setSeat(+d.i, d.k).then(r => { if (r && !r.ok) toast(r.message || 'Could not change the seat.'); }); },
-    'on-leave'() { if (!ON) return; const r = ON.room; onDrop(''); r.leave(); },
+    'on-leave'() { if (!ON) return; const r = ON.room; if (PF()) PF().abandon('online'); onDrop(''); r.leave(); },
     pseat(d) {
       const S = src(); if (!S) return;
       const P = S.ui, i = +d.seat, g = S.v;
@@ -1486,7 +1521,7 @@
   // games saved before My stats existed are never counted
   if (state.play && state.play.recorded === undefined) { state.play.recorded = true; state.play.undo = []; }
   if (CP && window.Profile) {
-    CP.init(() => H.daily());
+    CP.init(() => H.daily()); pfOk = true;
     window.Profile.onChange(what => { if (what === 'me' || what === 'result') { if (state.tab === 'play' && !src()) renderPlay(); } });
   }
   if (CO()) {

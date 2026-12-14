@@ -3,7 +3,9 @@
  *
  * What counts: one whole Trouble Brewing game vs computers. Starting a new game (or quitting) after you
  * have made a move counts as a loss. A game where you used Undo counts as "with help" and isn't rated.
- * The guided first game isn't counted. Online games aren't counted.
+ * The guided first game isn't counted. Online games are logged but not rated.
+ *
+ * The game log and challenge games (kit 2.0): LOG, variantOf, details; js/app.js opens and closes the records.
  * Plain script: window.CT.profile in the browser, module.exports in node (tests/profile.test.js). */
 (function (root) {
   'use strict';
@@ -32,11 +34,29 @@
   // Today's Daily game: the same deal and seat for everyone that day. You + 7 Hard computers.
   const DAILY = { level: 'hard', n: 8 };
 
+  // ---- the game log: names for the Stats tab and one game's own numbers
+  const LOG = { roundsName: 'Days', par: false, note: 'No undo or Demon odds. Quitting is a loss.',
+    x: { alive: { name: 'Alive at the end', pct: true }, votes: { name: 'Your yes votes that hit evil', pct: true }, noms: { name: 'Your nominations that hit evil', pct: true },
+      evilOut: { name: 'Evil players executed or slain', dp: 1 }, goodOut: { name: 'Good players executed', dp: 1 }, demonVotes: { name: 'Votes against the Demon', dp: 1 }, votesOnMe: { name: 'Votes against you', dp: 1 } } };
+  // what you were dealt; me = view.me (your character as you know it)
+  const variantOf = me => (!me.evil ? 'Good team' : me.role === 'imp' ? 'Demon' : 'Minion');
+  /** v: the engine state, or an online view once the game is over (roles and evil are known). me: your seat */
+  function details(v, me) {
+    const pub = v.pub || [], evil = v.evil || [], roles = v.roles || [];
+    const rate = list => (list.length ? list.filter(i => evil[i]).length / list.length : null);
+    const tally = pub.filter(p => p.kind === 'tally'), votes = tally.filter(p => (p.voters || []).includes(me)).map(p => p.on);
+    const out = pub.filter(p => p.kind === 'exec' || p.kind === 'slaydeath').map(p => p.seat);
+    const sum = f => tally.filter(f).reduce((a, p) => a + (p.yes || 0), 0);
+    return { players: v.n, rounds: Math.floor(v.t / 2),
+      x: { alive: v.alive[me] ? 1 : 0, votes: rate(votes), noms: rate(pub.filter(p => p.kind === 'nom' && p.by === me).map(p => p.on)),
+        evilOut: out.filter(i => evil[i]).length, goodOut: out.filter(i => !evil[i]).length, demonVotes: sum(p => roles[p.on] === 'imp'), votesOnMe: sum(p => p.on === me) } };
+  }
+
   function init(onDaily) {
     if (!root.Profile) return false;
     root.Profile.init({
       game: 'clocktower', levels: LEVELS, achievements: ACH, draws: false,
-      modes: { computer: { name: 'vs computer' }, help: { name: 'With help' } },
+      modes: { computer: { name: 'vs computer' }, help: { name: 'With help' }, online: { name: 'Online' } }, log: LOG,
       daily: { title: 'Daily game', onPlay: () => onDaily && onDaily() },
     });
     return true;
@@ -66,7 +86,7 @@
     return { mode, level, won: w, daily: !!meta.daily, extra };
   }
 
-  const api = { LEVELS, ACH, DAILY, init, result };
+  const api = { LEVELS, ACH, DAILY, LOG, variantOf, details, init, result };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.CT = Object.assign(root.CT || {}, { profile: api });
 })(typeof window !== 'undefined' ? window : globalThis);

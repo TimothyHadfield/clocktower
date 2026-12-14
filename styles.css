@@ -31,7 +31,7 @@ header.top {
 }
 .brand { display: flex; align-items: center; gap: 8px; font-weight: 700; letter-spacing: -.01em; font-size: 17px; white-space: nowrap; }
 .brand img { width: 26px; height: 26px; }
-.head-mid { flex: 1; display: flex; justify-content: center; min-width: 0; }
+.head-mid { flex: 1; display: flex; justify-content: center; min-width: 0; gap: 8px; align-items: center; }
 .iconbtn { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; color: var(--muted); }
 .iconbtn:hover { background: var(--card); color: var(--text); }
 .iconbtn svg { width: 22px; height: 22px; }
