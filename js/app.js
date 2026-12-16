@@ -7,7 +7,7 @@
   const { ROLES, rolesOf, TYPE_NAME, adjustedCounts, nightOrder } = CT;
   const art = CT.art, E = CT.engine, B = CT.bots, SV = CT.solver;
   const KEY = 'clocktower:v1';
-  const BUILD = 'v1.1 · 2026-12-14';
+  const BUILD = 'v1.1 · 2026-12-16';
   const NAMES = ['Ann', 'Ben', 'Cara', 'Dev', 'Eli', 'Fay', 'Gus', 'Hana', 'Ivo', 'Jo', 'Kai', 'Lea', 'Max', 'Nia', 'Oz'];
   const TB = rolesOf('tb');
   const INFO_KINDS = ['washerwoman', 'librarian', 'investigator', 'chef', 'empath', 'fortuneteller', 'undertaker', 'ravenkeeper', 'slayer', 'virgin'];
@@ -806,7 +806,7 @@
   }
   async function onJoin() {
     const el = $('#onCode'); const code = (el ? el.value : '').trim().toUpperCase();
-    if (code.length < 4) { toast('Type the room code.'); return; }
+    if (!/^([0-9]{2}|[A-Z0-9]{4,8})$/.test(code)) { toast('Type the room code.'); return; }
     const name = onName() || 'Guest';
     const o = onOpen(); if (!o) return;
     renderLobby();
@@ -823,6 +823,13 @@
   }
   window.addEventListener('ct-online-ready', () => { onResume(); });
   if (onLib()) onResume();
+  // "Find players": lists waiting rooms (a list-only room object, so nothing changes until Join is pressed).
+  let finder = null;
+  function addFind() {
+    const lib = onLib(); if (!lib || !lib.findPlayers) return;
+    lib.findPlayers({ online: () => (ON ? ON.room : (finder = finder || lib.createOnline({ game: CT.onlineGame, gameId: 'clocktower' }))), code: '#onCode', join: '[data-act="on-join"]', create: '[data-act="on-create"]' });
+  }
+  if (onLib()) addFind(); else window.addEventListener('ct-online-ready', addFind, { once: true });
 
   // ------------------------------------------------------------------ the story of the game (after Game over)
   // What the Storyteller saw: everyone's real character, then night by night who was poisoned, protected

@@ -96,7 +96,7 @@ Computer and online players' moves make the same sounds (driven by view diffs in
 - `PWA.safeToReload` is false only on the Play tab mid-game (the game is saved and resumes); `tests/pwa-check.json` relies on this.
 - `.sky` (behind the circle) keeps its HTML constant; the fog phase comes from `--fd` on `<html>`, so `put('pRing')` doesn't re-render for nothing.
 - Recording: `recordPlay()` on win, `abandonPlay()` on New game / Quit (counts as a loss only after your first move, `P.moved`); tutorial never counts; legacy saves load with `recorded = true`.
-- **online.js cache stamp (2026-10-27):** every import of `js/online.js` uses `?v=a3d0418b`, the `_online` content stamp. After a re-copy: put the new stamp from `node ../_online/tools/stamp.mjs` there, bump the importing file's `?v=` (and pwa.js `data-version`), then `node ../_online/tools/stamp.mjs --check .` must say OK.
+- **online.js cache stamp (2026-10-27):** every import of `js/online.js` uses `?v=9e5f984d`, the `_online` content stamp. After a re-copy: put the new stamp from `node ../_online/tools/stamp.mjs` there, bump the importing file's `?v=` (and pwa.js `data-version`), then `node ../_online/tools/stamp.mjs --check .` must say OK.
 - `js/online.js` is a copy. Re-copy it from `../_online/online.js`; never edit it.
 - The solver takes up to ~0.5 s at 15 players on the laptop (was 1–4 s), and runs in a Web Worker. The speed tests fail when the machine is busy: use `CT_SLOW=1`.
 - `.view` must not animate (phone-view screenshots caught a blank frame, and Tim's rule is "nothing jumps").
