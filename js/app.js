@@ -985,12 +985,13 @@
   // and so is each tab change
   let sheetDepth = 0, skipPop = 0;
   function histPush(o) { try { history.pushState(o, ''); } catch (e) { /* ignore */ } }
-  // the Rules sheet and My stats (shared kits) are closed by Back too, so each holds one history entry:
-  // a sheet open under them hands its entry over (a push right after history.go() would be undone by it)
+  // the Rules sheet and My stats (shared kits) are closed by Back too, so each holds one history entry: the profile kit
+  // adds it (Profile.backStep), unless a sheet was open under them, which hands its entry over (returned as true)
   function kitHist() {
     const had = sheet ? sheetDepth : 0;
     closeSheet(); sheetDepth = 0;
-    if (had > 1) { skipPop++; try { history.go(-(had - 1)); } catch (e) { skipPop--; } } else if (!had) histPush({ ct: 'kit' });
+    if (had > 1) { skipPop++; try { history.go(-(had - 1)); } catch (e) { skipPop--; } } else if (!had && !PF()) histPush({ ct: 'kit' });
+    return had > 0;
   }
   function openSheet(s) { if (!sheet || s.prev) { histPush({ ct: 'sheet' }); sheetDepth++; } sheet = s; drawSheet(); }
   function closeSheet() { sheet = null; $('#sheetRoot').innerHTML = ''; }
@@ -1357,7 +1358,7 @@
     'practice-reveal'() { const P = state.practice; const d = P.truth.roles.indexOf('imp'); P.oddsAtReveal = nbOdds && !nbOdds.error ? nbOdds.pDemon[d] : 0; P.revealed = true; save(); render(); },
     'practice-exit'() { const P = state.practice; state.nb = P.saved || defNb(8); state.practice = null; save(); render(); },
     // kits: My stats, Daily, rules, guided game, Undo, the story
-    stats() { const pf = PF(); if (pf) { kitHist(); pf.openPanel(); } },
+    stats() { const pf = PF(); if (pf) { const had = kitHist(); pf.openPanel(); if (had) try { history.replaceState({ ct: 'kit' }, ''); } catch (e) { /* ignore */ } } },   // a changed state tells the kit the entry is already there
     daily() {
       const pf = PF(); if (!pf) return;
       if (pf.isOpen()) pf.closePanel();
@@ -1367,7 +1368,7 @@
       const go = () => { dismissSheet(); startPlay('daily'); };
       if (!chalAsk(go)) go();
     },
-    rules() { const co = CO(); if (!co) return; kitHist(); co.rules(CC.rules()); },
+    rules() { const co = CO(); if (!co) return; const had = kitHist(), pf = PF(); co.rules(Object.assign({}, CC.rules(), had || !pf ? {} : { onClose: pf.backStep(() => co.closeRules()) })); },
     guided() { if (ON) { toast('Leave the room first.'); return; } const go = () => { dismissSheet(); startPlay('tutorial'); }; if (!chalAsk(go)) go(); },
     'play-undo'() {
       const P = state.play;
