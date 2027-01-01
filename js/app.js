@@ -745,6 +745,7 @@
     if (!lib) { toast('Online is still loading. Try again.'); return null; }
     const room = lib.createOnline({ game: CT.onlineGame, gameId: 'clocktower', botDelayMs: 700 });
     ON = { room, snap: null, ui: { sel: [], mode: null, hist: [], slayed: false } };
+    if (CO()) CO().closeOffer();   // "New to Clocktower?" stayed over the lobby and could cover Start game
     let prev = null;
     room.on('change', snap => {
       if (!ON || ON.room !== room) return;   // (a room we left, while already asking for the next one)
