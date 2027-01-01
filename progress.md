@@ -1,6 +1,7 @@
 # Clocktower: progress
 
 ## START HERE
+2027-01-01: shared kits updated (`online.js` e980ca45, profile 2.5.2, fx 1.0.4). In `js/app.js`: a room the kit still remembers is kept after a reload without internet (`kitRoom()`); Cancel or the phone's Back while still asking a host stops asking, with no message (`ON.wait`). Checked with two headless WebKit phones on the Firebase emulator: join and leave, reload without internet, host reload right after a friend's move. Not on a real iPhone.
 2026-12-14, build 20 (v1.1): **game log + challenge games** (_profile 2.0). `js/ctprofile.js` has LOG/variantOf/details, `js/app.js` logSync/isChal/chalAsk (record key = `play.fxId`; online slot = room code). A challenge game hides Undo and the Demon odds until it's over. Online games are now logged (not rated; not tried on a real room). Check: `node tests/challenge-ui.mjs <url>` (blocked from the internet on purpose).
 Read this file, then CLAUDE.md, then `docs/rules-check.md` and `docs/ideas.md`. Code map: `js/roles.js` (72 roles, counts, night order), `js/solver.js` (line-up enumerator → Demon/evil odds), `js/engine.js` (Trouble Brewing rules + computer Storyteller), `js/bots.js` (computer players), `js/ctonline.js` (game object for the shared online layer), `js/app.js` (all UI), `js/art.js` (icons), `js/worker.js` (solver off the main thread).
 Sounds/animations: `js/fx.js` (byte copy of `../_fx/fx.js`, never edit; re-copy), `js/ctfx.js` (game events → sounds/animations, pure `events(prev, cur)`).

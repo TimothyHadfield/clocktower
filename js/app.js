@@ -737,6 +737,7 @@
   }
   // ------------------------------------------------------------------ online room (shared _online layer)
   const ONKEY = 'clocktower:online';
+  const kitRoom = () => { try { return !!localStorage.getItem('online.clocktower'); } catch (e) { return false; } };
   function onLib() { return window.CTOnlineLib || null; }
   function onOpen() {
     if (ON) return ON;
@@ -746,7 +747,8 @@
     ON = { room, snap: null, ui: { sel: [], mode: null, hist: [], slayed: false } };
     let prev = null;
     room.on('change', snap => {
-      if (!ON) return;
+      if (!ON || ON.room !== room) return;   // (a room we left, while already asking for the next one)
+      if (snap.status === 'none' && ON.wait) return;   // still joining or coming back: no room yet, not "gone"
       const p = prev && prev.pub;
       if (p && snap.pub && p.stage === 'day' && snap.pub.stage !== 'day' && myOdds && !myOdds.error) ON.ui.hist.push({ t: p.t, p: myOdds.pDemon.slice() });
       prev = snap; ON.snap = snap;
@@ -810,16 +812,21 @@
     const name = onName() || 'Guest';
     const o = onOpen(); if (!o) return;
     renderLobby();
+    o.wait = 'join';
     const r = await o.room.joinRoom(code, name);
-    if (!r.ok) { onDrop(r.message || 'Could not join.'); return; }
+    o.wait = '';
+    if (!r.ok) { if (ON === o || !r.left) onDrop(r.left ? '' : r.message || 'Could not join.'); return; }   // left = went away before the host answered
     try { localStorage.setItem(ONKEY, '1'); } catch (e) { /* ignore */ }
   }
   async function onResume() {
     let flag = null; try { flag = localStorage.getItem(ONKEY); } catch (e) { /* ignore */ }
-    if (!flag) return;
+    if (!flag && !kitRoom()) return;   // a reload without internet dropped our own mark, but the kit kept the room: try it again
     const o = onOpen(); if (!o) return;
+    o.wait = 'resume';
     const back = await o.room.resume();
-    if (!back) onDrop('');
+    o.wait = '';
+    if (!back) { if (ON === o) onDrop(''); return; }
+    try { localStorage.setItem(ONKEY, '1'); } catch (e) { /* ignore */ }
   }
   window.addEventListener('ct-online-ready', () => { onResume(); });
   if (onLib()) onResume();
@@ -1508,6 +1515,7 @@
       if (sheet.prev) { sheet = sheet.prev; $('#sheetRoot').innerHTML = ''; drawSheet(); } else closeSheet();
       return;
     }
+    if (ON && ON.wait === 'join') H['on-leave']();   // still asking the host: stop asking
     const t = e.state && e.state.ct === 'tab' ? e.state.tab : null;
     if (t && t !== state.tab) { state.tab = t; save(); render(); }
   });

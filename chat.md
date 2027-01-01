@@ -1,5 +1,7 @@
 # Clocktower: session log
 
+## 2027-01-01: shared kits e980ca45 / 2.5.2 / 1.0.4 (builder rollout-A): copied in, three small changes around joining, leaving and reloading a room; see progress.md.
+
 ## 2026-10-19: first build (builder agent, Games wave)
 - **Asked:** "could you also explore blood on the clocktower?", then phase 2 (exact-rules play, online, art, design, rules check, ideas).
 - **Built:**
